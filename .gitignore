@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+
+# WhatsApp Web persistent session & cache (NEVER commit)
+.wwebjs_auth/
+.wwebjs_cache/
+
+# Runtime user uploads and local JSON state
+uploads/
+data/
+logs/

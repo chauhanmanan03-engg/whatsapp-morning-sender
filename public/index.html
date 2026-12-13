@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MorningPulse — WhatsApp Good Morning Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- Ambient animated background -->
+    <div class="aurora-bg" aria-hidden="true">
+      <div class="aurora-orb orb-1"></div>
+      <div class="aurora-orb orb-2"></div>
+      <div class="aurora-orb orb-3"></div>
+    </div>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+          </div>
+          <div>
+            <h1>MorningPulse</h1>
+            <p class="subtitle">Automated WhatsApp Good Morning Studio</p>
+          </div>
+        </div>
+
+        <div class="connection-controls">
+          <span id="waStatusBadge" class="badge badge-neutral">
+            <span class="status-dot"></span>
+            <span class="badge-text">Connecting...</span>
+          </span>
+          <button id="themeToggleBtn" class="btn btn-icon" type="button" title="Toggle Light/Dark theme" aria-label="Toggle theme">
+            <svg id="themeIconSun" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="themeIconMoon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+          <button id="reconnectBtn" class="btn btn-secondary btn-sm" type="button">Reconnect</button>
+          <button id="logoutBtn" class="btn btn-danger-outline btn-sm" type="button">Unlink Device</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Hero Summary Strip -->
+      <section class="hero-strip card-enter" style="--delay: 0ms">
+        <div class="hero-copy">
+          <span class="hero-eyebrow">Daily Dispatch Console</span>
+          <h2 id="heroGreeting">Ready for your morning broadcast</h2>
+          <p class="muted">
+            Upload today&rsquo;s photo, personalize with <code>{name}</code>, and deliver safely with randomized delays &amp; batch cool-downs.
+          </p>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-tile">
+            <span class="stat-label">Saved Recipients</span>
+            <strong id="statRecipients" class="stat-value">0</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Uploaded Photos</span>
+            <strong id="statUploads" class="stat-value">0</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Daily Automation</span>
+            <strong id="statDaily" class="stat-value">Off</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- QR / Connection Banner -->
+      <section id="qrPanel" class="card qr-panel hidden card-enter" style="--delay: 40ms">
+        <div class="qr-layout">
+          <div class="qr-box">
+            <img id="qrImage" alt="WhatsApp QR Code" />
+            <div class="qr-scan-line" aria-hidden="true"></div>
+          </div>
+          <div class="qr-instructions">
+            <span class="hero-eyebrow">One-Time Device Pairing</span>
+            <h2>Link Your WhatsApp Account</h2>
+            <ol>
+              <li>Open <strong>WhatsApp</strong> on your phone.</li>
+              <li>Go to <strong>Settings &rarr; Linked Devices</strong> (or Menu &rarr; Linked Devices).</li>
+              <li>Tap <strong>Link a Device</strong> and scan this QR code.</li>
+            </ol>
+            <p class="muted">
+              Your encrypted session persists locally in <code>.wwebjs_auth/</code> so you stay connected across restarts.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Delivery Progress Banner -->
+      <section id="progressPanel" class="card progress-panel hidden">
+        <div class="progress-header">
+          <div>
+            <span class="hero-eyebrow">Active Broadcast</span>
+            <h2 id="progressTitle">Sending Good Morning Photo...</h2>
+            <p id="progressSubtitle" class="muted"></p>
+          </div>
+          <button id="cancelSendBtn" class="btn btn-danger btn-sm" type="button">Stop Queue</button>
+        </div>
+        <div class="progress-bar-track">
+          <div id="progressBarFill" class="progress-bar-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-stats">
+          <span id="progressCounts">0 / 0 processed</span>
+          <span id="progressCountdown" class="countdown-pill"></span>
+        </div>
+      </section>
+
+      <!-- Toast notification area -->
+      <div id="toastArea" class="toast-area" aria-live="polite"></div>
+
+      <div class="dashboard-grid">
+        <!-- Left Column: Image Upload, Caption, Triggers & Schedules -->
+        <div class="col-stack">
+          <section class="card card-enter" style="--delay: 60ms">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="step-num">01</span>
+                <h2>Photo &amp; Caption</h2>
+              </div>
+              <span class="muted small">JPG, PNG, WEBP &bull; max 16 MB</span>
+            </div>
+
+            <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload Good Morning photo">
+              <input id="imageFileInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden />
+              <div id="dropzoneEmpty" class="dropzone-empty">
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect>
+                    <circle cx="9" cy="9" r="2"></circle>
+                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
+                  </svg>
+                </div>
+                <p><strong>Drop your Good Morning photo here</strong> or <span class="link-like">browse files</span></p>
+                <p class="muted small">High-resolution JPG, PNG, or WEBP</p>
+              </div>
+              <div id="activeImagePreview" class="image-preview hidden">
+                <img id="previewImg" alt="Selected Good Morning preview" />
+                <div class="preview-meta">
+                  <div id="previewFileName" class="preview-name"></div>
+                  <div id="previewFileMeta" class="muted small"></div>
+                  <button id="changeImageBtn" class="btn btn-secondary btn-sm" type="button">Upload Another</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="recentUploadsStrip" class="uploads-strip hidden"></div>
+
+            <div class="form-group">
+              <div class="label-row">
+                <label for="captionInput">Optional Caption</label>
+                <button id="insertNameBtn" class="chip-btn" type="button">+ Insert {name}</button>
+              </div>
+              <textarea
+                id="captionInput"
+                rows="3"
+                placeholder="Good Morning, {name}! Wishing you a wonderful day ahead."
+              ></textarea>
+              <div class="caption-previews">
+                <div class="preview-row"><span class="preview-tag">Named</span> <span id="previewNamed">-</span></div>
+                <div class="preview-row"><span class="preview-tag">Unnamed</span> <span id="previewUnnamed">-</span></div>
+                <div class="preview-row"><span class="preview-tag">Group</span> <span id="previewGroup">-</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card card-enter" style="--delay: 120ms">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="step-num">02</span>
+                <h2>Send or Schedule</h2>
+              </div>
+              <span id="selectedSummaryBadge" class="badge badge-info">0 selected</span>
+            </div>
+
+            <div class="tabs" role="tablist">
+              <button class="tab-btn active" data-tab="now" type="button">Send Now</button>
+              <button class="tab-btn" data-tab="one-time" type="button">One-Time Schedule</button>
+              <button class="tab-btn" data-tab="daily" type="button">Daily Schedule</button>
+            </div>
+
+            <!-- Tab: Send Now -->
+            <div id="tab-now" class="tab-panel active">
+              <p class="muted">
+                Sends the active photo sequentially to your selected recipients with randomized
+                human-like delays and automatic batch cool-down pauses.
+              </p>
+              <div class="action-row">
+                <button id="sendNowBtn" class="btn btn-primary btn-glow" type="button">
+                  <span>Send Now to Selected</span>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m22 2-7 20-4-9-9-4Z"></path>
+                    <path d="M22 2 11 13"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tab: One-Time Schedule -->
+            <div id="tab-one-time" class="tab-panel">
+              <div class="form-row">
+                <div class="form-group" style="flex:1">
+                  <label for="oneTimeInput">Send Date &amp; Time</label>
+                  <input id="oneTimeInput" type="datetime-local" />
+                </div>
+                <div class="form-group align-end">
+                  <button id="scheduleOneTimeBtn" class="btn btn-primary" type="button">Schedule Once</button>
+                </div>
+              </div>
+              <p class="muted small">
+                Uses the active photo, caption, and currently selected (or saved) recipients.
+                Keep the local server running until the scheduled time.
+              </p>
+              <div id="oneTimeList" class="schedule-list"></div>
+            </div>
+
+            <!-- Tab: Daily Schedule -->
+            <div id="tab-daily" class="tab-panel">
+              <div class="form-row">
+                <label class="toggle-label">
+                  <input id="dailyEnabledInput" type="checkbox" />
+                  <span>Enable automatic daily morning send</span>
+                </label>
+              </div>
+              <div class="form-row two-col">
+                <div class="form-group">
+                  <label for="dailyTimeInput">Daily Time (24h)</label>
+                  <input id="dailyTimeInput" type="time" value="07:30" />
+                </div>
+                <div class="form-group">
+                  <label for="dailyImageSelect">Daily Image Source</label>
+                  <select id="dailyImageSelect"></select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="dailyCaptionInput">Daily Caption</label>
+                <textarea
+                  id="dailyCaptionInput"
+                  rows="2"
+                  placeholder="Good Morning, {name}!"
+                ></textarea>
+              </div>
+              <p id="dailyStatusText" class="muted small"></p>
+              <div class="action-row">
+                <button id="saveDailyBtn" class="btn btn-primary" type="button">Save Daily Schedule</button>
+                <button id="runDailyNowBtn" class="btn btn-secondary" type="button">Run Daily Task Now</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card card-enter" style="--delay: 180ms">
+            <details id="settingsAccordion">
+              <summary class="accordion-summary">
+                <span>Anti-Ban Rate Limiting &amp; Caption Fallback</span>
+                <span class="muted small">Configure safeguards</span>
+              </summary>
+              <div class="settings-body">
+                <div class="form-row two-col">
+                  <div class="form-group">
+                    <label for="minDelayInput">Min Delay Between Sends (sec, &ge;10)</label>
+                    <input id="minDelayInput" type="number" min="10" max="300" />
+                  </div>
+                  <div class="form-group">
+                    <label for="maxDelayInput">Max Delay Between Sends (sec)</label>
+                    <input id="maxDelayInput" type="number" min="10" max="300" />
+                  </div>
+                </div>
+                <div class="form-row two-col">
+                  <div class="form-group">
+                    <label for="batchMinInput">Batch Pause After Min Messages (&ge;5)</label>
+                    <input id="batchMinInput" type="number" min="5" max="50" />
+                  </div>
+                  <div class="form-group">
+                    <label for="batchMaxInput">Batch Pause After Max Messages</label>
+                    <input id="batchMaxInput" type="number" min="5" max="50" />
+                  </div>
+                </div>
+                <div class="form-row two-col">
+                  <div class="form-group">
+                    <label for="batchPauseMinInput">Batch Cool-Down Min (sec, &ge;30)</label>
+                    <input id="batchPauseMinInput" type="number" min="30" max="600" />
+                  </div>
+                  <div class="form-group">
+                    <label for="batchPauseMaxInput">Batch Cool-Down Max (sec)</label>
+                    <input id="batchPauseMaxInput" type="number" min="30" max="600" />
+                  </div>
+                </div>
+                <div class="form-row two-col">
+                  <div class="form-group">
+                    <label for="retriesInput">Transient Error Retries (0–2)</label>
+                    <input id="retriesInput" type="number" min="0" max="2" />
+                  </div>
+                  <div class="form-group">
+                    <label for="fallbackModeSelect">Unnamed Contact {name} Fallback</label>
+                    <select id="fallbackModeSelect">
+                      <option value="omit">Omit {name} cleanly (e.g. "Good Morning!")</option>
+                      <option value="custom">Use custom fallback word</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row two-col">
+                  <div class="form-group">
+                    <label for="customFallbackInput">Custom Fallback Word</label>
+                    <input id="customFallbackInput" type="text" maxlength="40" placeholder="friend" />
+                  </div>
+                  <div class="form-group align-end">
+                    <label class="toggle-label">
+                      <input id="useGroupNameInput" type="checkbox" />
+                      <span>Use group subject for {name}</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="action-row">
+                  <button id="saveSettingsBtn" class="btn btn-primary btn-sm" type="button">Save Safety Settings</button>
+                </div>
+              </div>
+            </details>
+          </section>
+        </div>
+
+        <!-- Right Column: Contacts/Groups Picker & Delivery Logs -->
+        <div class="col-stack">
+          <section class="card contacts-card card-enter" style="--delay: 90ms">
+            <div class="card-header">
+              <div>
+                <div class="card-title-group">
+                  <span class="step-num">03</span>
+                  <h2>Recipients (Contacts &amp; Groups)</h2>
+                </div>
+                <p id="contactsSyncMeta" class="muted small">Waiting for WhatsApp sync...</p>
+              </div>
+              <button id="refreshContactsBtn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+            </div>
+
+            <div class="contacts-toolbar">
+              <input
+                id="contactSearchInput"
+                type="search"
+                placeholder="Search contacts or groups by name or number..."
+              />
+              <div class="filter-pills">
+                <button class="pill active" data-filter="all" type="button">All</button>
+                <button class="pill" data-filter="contacts" type="button">Contacts</button>
+                <button class="pill" data-filter="groups" type="button">Groups</button>
+                <button class="pill" data-filter="selected" type="button">Selected</button>
+              </div>
+            </div>
+
+            <div class="selection-bar">
+              <div class="selection-actions">
+                <button id="selectVisibleBtn" class="btn btn-secondary btn-sm" type="button">Select Visible</button>
+                <button id="clearSelectionBtn" class="btn btn-secondary btn-sm" type="button">Clear All</button>
+              </div>
+              <button id="saveRecipientsBtn" class="btn btn-primary btn-sm" type="button">
+                Save Recipient List
+              </button>
+            </div>
+
+            <div id="contactsList" class="contacts-list" role="list"></div>
+          </section>
+
+          <section class="card logs-card card-enter" style="--delay: 150ms">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="step-num">04</span>
+                <h2>Delivery Logs</h2>
+              </div>
+              <div class="logs-actions">
+                <select id="logStatusFilter" aria-label="Filter logs by status">
+                  <option value="all">All Statuses</option>
+                  <option value="Sent">Sent Only</option>
+                  <option value="Failed">Failed Only</option>
+                </select>
+                <button id="clearLogsBtn" class="btn btn-secondary btn-sm" type="button">Clear</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="logs-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Recipient</th>
+                    <th>Status</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="logsTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>
