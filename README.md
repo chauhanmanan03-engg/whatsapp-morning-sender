@@ -6,14 +6,14 @@ A local Node.js + Express web dashboard for uploading a **"Good Morning"** photo
 
 ## Features
 
-- **WhatsApp Web Multi-Device Auth:** Pair once via QR code right in the browser UI; session persists in `.wwebjs_auth/` (git-ignored).
+- **WhatsApp Web Multi-Device Auth:** Pair once via QR code right in the browser UI; session persists locally in `.wwebjs_auth/` (git-ignored).
 - **Image Upload & Preview:** Drag-and-drop or browse `JPG`, `PNG`, and `WEBP` images (verified by extension, MIME type, and file magic bytes), with a recent uploads switcher.
 - **Contact & Group Management:** Fetches your existing WhatsApp contacts and group chats, lets you search/filter (`All`, `Contacts`, `Groups`, `Selected`), and persists your saved recipient list in `data/recipients.json`.
 - **Caption Personalization & Fallback:** Supports `{name}` placeholders. If a contact has no saved name (or only a phone number) or a group has no name, `{name}` either omits cleanly without broken punctuation (`"Good Morning, {name}!"` &rarr; `"Good Morning!"`) or substitutes a custom fallback word.
 - **Three Trigger Modes:**
   1. **Send Now:** Immediate queued dispatch with live progress and a **Stop Queue** button.
   2. **One-Time Schedule:** Schedule a specific future date/time (persisted across restarts).
-  3. **Recurring Daily Schedule:** Automatic daily morning send (`node-cron` in local Windows timezone) using a chosen or active image and your saved recipients.
+  3. **Recurring Daily Schedule:** Automatic daily morning send (`node-cron` in your device's local timezone) using a chosen or active image and your saved recipients.
 - **Anti-Ban Safeguards:**
   - Randomized **15–45 second** delays between messages (strict minimum floor of **10s** enforced).
   - Randomized **batch cool-down pauses** (**60–120s** after every **8–12** messages).
@@ -24,65 +24,97 @@ A local Node.js + Express web dashboard for uploading a **"Good Morning"** photo
 
 ## Prerequisites
 
-- **Windows 10 / 11**
-- **Node.js 20+** (verified with Node `v26.x`)
+Install these on the target device before setting up the project:
+
+- **Node.js 20+** (LTS recommended, includes `npm`) &mdash; download from [nodejs.org](https://nodejs.org/)
+- **Git** (optional if downloading the repository as a ZIP from GitHub)
+- **Google Chrome, Microsoft Edge, or Chromium** *(optional fallback if Puppeteer's bundled Chromium download is blocked or fails to launch)*
 
 ---
 
-## Setup & First Run
+## Installation & Setup (Any Device)
 
-1. Open PowerShell in the project directory:
-   ```powershell
-   cd C:\Users\Dell\.gemini\antigravity\scratch\whatsapp-morning-sender
+1. **Clone the repository** (or download & extract the ZIP from GitHub) and open a terminal inside the project folder:
+   ```bash
+   git clone https://github.com/chauhanmanan03-engg/whatsapp-morning-sender.git
+   cd whatsapp-morning-sender
    ```
-2. Install dependencies:
-   ```powershell
+2. **Install dependencies:**
+   ```bash
    npm install
    ```
-3. *(Optional)* Copy `.env.example` to `.env` if you want to customize the port or defaults:
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-   > **Note on Chromium:** `whatsapp-web.js` uses Puppeteer. If Puppeteer's Chromium download is blocked or fails to launch, uncomment `PUPPETEER_EXECUTABLE_PATH` in `.env` and point it to your installed Chrome or Microsoft Edge (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`).
-4. Start the local server:
-   ```powershell
+   *(Runtime folders `data/` and `uploads/` are created automatically on first run.)*
+3. ***(Optional)* Configure environment variables** by copying `.env.example` to `.env` if you want to customize the port, upload limit, rate-limiting defaults, or browser path:
+   - **Windows (PowerShell):**
+     ```powershell
+     Copy-Item .env.example .env
+     ```
+   - **macOS / Linux:**
+     ```bash
+     cp .env.example .env
+     ```
+   > **Note on Chromium:** `whatsapp-web.js` uses Puppeteer. If Puppeteer's bundled Chromium fails to download or launch, the app automatically falls back to your installed Chrome/Edge/Chromium, or you can set `PUPPETEER_EXECUTABLE_PATH` in `.env` (see `.env.example` for Windows, macOS, and Linux examples).
+4. **Start the local server:**
+   ```bash
    npm start
    ```
-5. Open your browser to:
+5. **Open the dashboard in your browser:**
    `http://127.0.0.1:3000`
-6. On first launch, a **QR code** appears on the dashboard. On your phone, open **WhatsApp &rarr; Linked Devices &rarr; Link a Device** and scan it.
-7. Once connected, your contacts and groups will sync automatically. Select your recipients and click **Save Recipient List**.
+6. **Link your WhatsApp account:** On first launch, a **QR code** appears on the dashboard. On your phone, open **WhatsApp &rarr; Linked Devices &rarr; Link a Device** and scan it.
+7. **Pick recipients:** Once connected, your contacts and groups sync automatically. Select your recipients and click **Save Recipient List**.
 
 ---
 
-## Running Reliably Every Morning on Windows
+## Running Reliably Every Morning
 
-Because `.wwebjs_auth/` holds an active Chromium browser profile, **only one process should run the WhatsApp Web client at a time**. Choose either approach below:
+Because `.wwebjs_auth/` holds an active Chromium browser profile, **only one process should run the WhatsApp Web client at a time**.
 
-### Option A: Auto-Start the Dashboard at Windows Login (Recommended)
+### On Windows (Task Scheduler)
+
+#### Option A: Auto-Start the Dashboard at Windows Login (Recommended)
 Keep the dashboard running in the background so both the in-app **Daily Schedule** and **One-Time Schedules** fire automatically:
 
-1. Press `Win + R`, type `taskschd.msc`, and press Enter (**Task Scheduler**).
-2. Click **Create Task...** (right pane) and name it `WhatsApp Morning Sender Server`.
-3. Under **General**, select **Run only when user is logged on**.
-4. Under **Triggers**, click **New...** &rarr; Begin the task: **At log on**.
-5. Under **Actions**, click **New...**:
-   - **Program/script:** `C:\Program Files\nodejs\node.exe` *(confirm with `where.exe node`)*
+1. Find your Node.js path and project folder path in PowerShell:
+   ```powershell
+   where.exe node
+   pwd
+   ```
+2. Press `Win + R`, type `taskschd.msc`, and press Enter (**Task Scheduler**).
+3. Click **Create Task...** (right pane) and name it `WhatsApp Morning Sender Server`.
+4. Under **General**, select **Run only when user is logged on**.
+5. Under **Triggers**, click **New...** &rarr; Begin the task: **At log on**.
+6. Under **Actions**, click **New...**:
+   - **Program/script:** `<your-node-path>` (for example `C:\Program Files\nodejs\node.exe`)
    - **Add arguments:** `src\server.js`
-   - **Start in:** `C:\Users\Dell\.gemini\antigravity\scratch\whatsapp-morning-sender`
-6. Under **Conditions**, uncheck *"Start the task only if the computer is on AC power"* if using a laptop.
-7. Click **OK** to save. Whenever your PC is awake at your configured morning time, the in-app Daily Schedule runs automatically.
+   - **Start in:** `<path-to-your-whatsapp-morning-sender-folder>`
+7. Under **Conditions**, uncheck *"Start the task only if the computer is on AC power"* if using a laptop.
+8. Click **OK** to save. Whenever your PC is awake at your configured morning time, the in-app Daily Schedule runs automatically.
 
-### Option B: Trigger a Send via Windows Task Scheduler (`cli-trigger.js`)
+#### Option B: Trigger a Send via Windows Task Scheduler (`cli-trigger.js`)
 If you prefer Windows Task Scheduler to control the exact morning trigger time (while the server is already running from Option A or `npm start`):
 
 1. Create a second Task Scheduler task scheduled **Daily** at your chosen morning time (e.g., `7:30 AM`).
 2. Under **Actions**:
-   - **Program/script:** `C:\Program Files\nodejs\node.exe`
+   - **Program/script:** `<your-node-path>` (for example `C:\Program Files\nodejs\node.exe`)
    - **Add arguments:** `src\cli-trigger.js` *(triggers the configured Daily Schedule)* or `src\cli-trigger.js --active` *(sends the currently active uploaded image to your saved recipients)*
-   - **Start in:** `C:\Users\Dell\.gemini\antigravity\scratch\whatsapp-morning-sender`
+   - **Start in:** `<path-to-your-whatsapp-morning-sender-folder>`
 
 > **Important:** Ensure your Windows sleep settings don't put the PC to sleep before the scheduled morning time (or enable *"Wake the computer to run this task"* under Task Scheduler &rarr; Conditions).
+
+### On macOS / Linux
+
+You can keep the server running in the background with a process manager such as `pm2` (or `systemd` / `launchd`), and let the built-in **Daily Schedule** send automatically:
+
+```bash
+npm install -g pm2
+pm2 start src/server.js --name whatsapp-morning-sender
+pm2 save
+```
+
+Or, while the server is running, trigger a send from `cron` via:
+```bash
+npm run trigger
+```
 
 ---
 

@@ -17,8 +17,8 @@ const CLIENT_ID = 'morning-sender';
 
 /**
  * Resolves an explicit browser binary when PUPPETEER_EXECUTABLE_PATH is set,
- * or falls back to installed Windows Chrome/Edge if Puppeteer's managed
- * Chromium binary is missing (e.g., when install scripts were skipped).
+ * or falls back to an installed system browser (Chrome/Edge/Chromium) if
+ * Puppeteer's managed Chromium binary is missing.
  */
 function resolveBrowserExecutable() {
   if (SERVER_CONFIG.puppeteerExecutablePath) {
@@ -34,14 +34,30 @@ function resolveBrowserExecutable() {
     // Fall through to system browser discovery
   }
 
-  const candidates = [
-    path.join(process.env.PROGRAMFILES || 'C:\\Program Files', 'Google\\Chrome\\Application\\chrome.exe'),
-    path.join(process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)', 'Google\\Chrome\\Application\\chrome.exe'),
-    path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe'),
-    path.join(process.env.PROGRAMFILES || 'C:\\Program Files', 'Microsoft\\Edge\\Application\\msedge.exe'),
-    path.join(process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)', 'Microsoft\\Edge\\Application\\msedge.exe'),
-  ].filter(Boolean);
+  const candidatesByPlatform = {
+    win32: [
+      path.join(process.env.PROGRAMFILES || 'C:\\Program Files', 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)', 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(process.env.PROGRAMFILES || 'C:\\Program Files', 'Microsoft\\Edge\\Application\\msedge.exe'),
+      path.join(process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)', 'Microsoft\\Edge\\Application\\msedge.exe'),
+    ],
+    darwin: [
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    ],
+    linux: [
+      '/usr/bin/google-chrome',
+      '/usr/bin/google-chrome-stable',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+      '/snap/bin/chromium',
+      '/usr/bin/microsoft-edge',
+    ],
+  };
 
+  const candidates = (candidatesByPlatform[process.platform] || []).filter(Boolean);
   return candidates.find((p) => fs.existsSync(p));
 }
 
